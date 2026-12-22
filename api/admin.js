@@ -49,6 +49,30 @@ function sesjaPoprawna(bilet) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// ---------- limit prób logowania (ochrona hasła przed zgadywaniem) – jak w Centrum SDD i panelach cykli ----------
+// To samo hasło otwiera wszystkie panele. Po 5 błędnych hasłach z jednego adresu w ciągu 15 minut logowanie z niego
+// jest blokowane na 15 minut, każda kolejna seria podwaja blokadę (maks. 24 h). Udane logowanie zeruje licznik.
+// Pamięć działa w obrębie jednej instancji funkcji Vercel – to ogranicza zgadywanie, ale nie zastępuje długiego hasła.
+const PROBY = new Map();
+const LIMIT_PROB = 5, OKNO_MS = 15 * 60 * 1000, MAKS_BLOKADA_MS = 24 * 60 * 60 * 1000;
+function adresKlienta(req) {
+  const h = (req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '';
+  return String(h).split(',')[0].trim() || 'nieznany';
+}
+function blokadaLogowania(ip) {
+  const p = PROBY.get(ip);
+  return p && p.do > Date.now() ? Math.ceil((p.do - Date.now()) / 60000) : 0;
+}
+function nieudaneLogowanie(ip) {
+  const teraz = Date.now();
+  let p = PROBY.get(ip);
+  if (!p || teraz - p.od > OKNO_MS) p = { n: 0, od: teraz, do: 0, serie: p ? p.serie : 0 };
+  p.n++;
+  if (p.n >= LIMIT_PROB) { p.serie++; p.do = teraz + Math.min(OKNO_MS * 2 ** (p.serie - 1), MAKS_BLOKADA_MS); p.n = 0; p.od = teraz; }
+  PROBY.set(ip, p);
+  if (PROBY.size > 5000) for (const [k, v] of PROBY) { if (v.do < teraz && teraz - v.od > OKNO_MS) PROBY.delete(k); }
+}
+
 function github(sciezka, opcje = {}) {
   return fetch('https://api.github.com/repos/' + REPO() + sciezka, {
     ...opcje,
@@ -176,10 +200,18 @@ module.exports = async function handler(req, res) {
   body = body || {};
 
   if (body.akcja === 'zaloguj') {
+    const ip = adresKlienta(req);
+    const blok = blokadaLogowania(ip);
+    if (blok) {
+      await czekaj(1500);
+      return res.status(429).json({ ok: false, blad: 'Za dużo błędnych prób. Logowanie z tego urządzenia wróci za ' + blok + ' min.' });
+    }
     if (!hasloPoprawne(body.haslo)) {
+      nieudaneLogowanie(ip);
       await czekaj(1500);
       return res.status(401).json({ ok: false, blad: 'Nieprawidłowe hasło.' });
     }
+    PROBY.delete(ip);
     return res.status(200).json({ ok: true, sesja: nowaSesja(!!body.trwale), github: await stanGithuba() });
   }
 
