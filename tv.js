@@ -222,16 +222,26 @@
     return { gracze, rzuca, numer: legi.length };
   }
 
+  /** „Top 8” z Nakka po polsku; inne napisy bez zmian. */
+  const RUNDY = { 2: 'Finał', 4: 'Półfinał', 8: 'Ćwierćfinał' };
+  function rundaPoPolsku(napis) {
+    const t = String(napis).match(/^Top\s*(\d+)$/i);
+    if (!t) return napis;
+    const n = Number(t[1]);
+    return RUNDY[n] || (n >= 16 ? '1/' + n / 2 + ' finału' : napis);
+  }
+
   /** Faza turnieju: Nakka dopisuje ją do tytułu meczu („<nazwa turnieju> Top 16”); zapasowo z identyfikatora meczu. */
   function faza(m) {
     const tytulMeczu = String(m.title || (m.szczegolyTytul || '')).trim();
     if (tytulMeczu && stan.tytul && tytulMeczu.startsWith(stan.tytul)) {
       const reszta = tytulMeczu.slice(stan.tytul.length).replace(/^[\s\-–·:]+/, '').trim();
-      if (reszta) return reszta;
+      if (reszta) return rundaPoPolsku(reszta);
     }
     const tmid = String(m.tmid || '');
     const g = tmid.match(/_rr_([A-Za-z0-9]+)_/);
-    if (g) return 'Grupa ' + (/^\d+$/.test(g[1]) ? String.fromCharCode(65 + Math.max(0, Number(g[1]) - 1)) : g[1]);
+    // Nakka numeruje grupy w identyfikatorze od 0: _rr_15_ to grupa 16
+    if (g) return 'Grupa ' + (/^\d+$/.test(g[1]) ? Number(g[1]) + 1 : g[1]);
     if (/_t3_/.test(tmid)) return 'Mecz o 3. miejsce';
     if (/_t_\d+_/.test(tmid)) return 'Faza pucharowa';
     return '';
@@ -560,6 +570,7 @@
         const brak = Array.from(stan.mecze.values()).filter((w) => !w.koniec && !w.szczegoly && !w.pobieram);
         for (let i = 0; i < brak.length; i += 6) await Promise.all(brak.slice(i, i + 6).map((w) => pobierzMecz(w)));
         stan.pierwszeSprawdzenie = false;
+        rysujTasme(true); // pasek od początku z meczami „Za chwilę”
       }
       tykniecie();
     } finally {
@@ -767,10 +778,33 @@
       tp.forEach((t) => zajeci.add(t));
       return true;
     });
-    return wynik.sort((a, b) => a.kolejnosc - b.kolejnosc);
+    return wynik.sort((a, b) => miejsceNaEkranie(a.lista) - miejsceNaEkranie(b.lista) || a.kolejnosc - b.kolejnosc);
   }
 
-  const KONIEC_POKAZ_MS = 10 * 60 * 1000; // plansza końcowa tyle po ostatnim meczu
+  /** Numer tarczy z tytułu („grupa 3 - tarcza 3”) albo null. */
+  function tarczaZTytulu(tekst) {
+    const t = /tarcz\w*\s*(\d+)/i.exec(tekst || '');
+    return t ? Number(t[1]) : null;
+  }
+  /** Tarcza grupy (grupa od 0): z tytułu w Nakka, a bez tytułu – numer grupy, jak w panelu organizatora (16 tarcz). */
+  function tarczaGrupy(g) {
+    const t = stan.turniej || {};
+    return tarczaZTytulu(tablica(t.rr_title)[g]) || (g % 16) + 1;
+  }
+  /** Kolejność kart: grupy wg numeru tarczy, drabinka od góry do dołu – mecz ma stałe miejsce na ekranie. */
+  function miejsceNaEkranie(m) {
+    const tmid = String((m && m.tmid) || '');
+    const rr = tmid.match(/_rr_(\d+)_/);
+    if (rr) return tarczaZTytulu(m.title) || tarczaGrupy(Number(rr[1]));
+    const p = tmid.match(/_t_(\d+)_([^_]+)_([^_]+)$/);
+    if (p) {
+      const i = tablica(tablica((stan.turniej || {}).t_table)[Number(p[1])]).indexOf(p[2]);
+      return 1000 + Number(p[1]) * 100 + (i < 0 ? 99 : i);
+    }
+    return /_t3_/.test(tmid) ? 9000 : 9500;
+  }
+
+  const KONIEC_POKAZ_MS = 60 * 60 * 1000; // plansza końcowa tyle po ostatnim meczu
 
   /** Kiedy skończył się turniej (ostatnia aktywność w meczach), ms. */
   function koniecCzas() {
@@ -785,6 +819,9 @@
     if (!stan.tdid) return 'czekam';
     if (aktywne().length) return 'mecze';
     if (turniejZakonczony()) {
+      // dawno zakończony turniej: bez migania podium po włączeniu ekranu
+      const td = Number(stan.turniej.t_date) * 1000;
+      if (td > 0 && Date.now() - td > 24 * 3600 * 1000) return 'czekam';
       if (!stan.archiwumGotowe) return 'koniec';
       return Date.now() - koniecCzas() < KONIEC_POKAZ_MS ? 'koniec' : 'czekam';
     }
@@ -893,6 +930,9 @@
     el.style.setProperty('--w', u.w);
     el.style.setProperty('--s', u.s);
     el.innerHTML = naStronie.map(kartaHtml).join('');
+    // siatka ma dwa razy więcej wąskich kolumn (karta zajmuje dwie), więc niepełny ostatni rząd stoi na środku
+    const reszta = naStronie.length % u.k;
+    if (reszta) el.children[naStronie.length - reszta].style.gridColumn = (u.k - reszta + 1) + ' / span 2';
     skrocNazwiska(el);
     const sEl = $('#strony');
     if (strony > 1) {
@@ -918,7 +958,31 @@
     return '<div class="logo-puls ' + klasa + '"><img src="img/tvdart-logo.png" alt="TV Dart – tvdart.vercel.app"></div>';
   }
 
+  /** Najbliższy turniej z terminarza klubu (bez tego, który właśnie się skończył). */
+  function najblizszyTermin() {
+    const dzis = new Date().toLocaleDateString('sv-SE');
+    return (stan.terminy || []).find((x) => x.data >= dzis && x.id !== stan.tdid) || null;
+  }
+  function dataTerminu(x) {
+    const d = new Date(x.data + 'T12:00:00').toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+    return d + (x.godzina ? ' · ' + x.godzina : '');
+  }
+  async function wczytajTerminy() {
+    try {
+      const r = await fetch('/api/terminy?_t=' + Date.now(), { cache: 'no-store' });
+      const j = await r.json();
+      if (j && j.ok && Array.isArray(j.lista)) { stan.terminy = j.lista; rysujMecze(); rysujTasme(); }
+    } catch (e) { /* zostaje „Czekam na turniej” */ }
+  }
+
   function ekranOczekiwania() {
+    const x = najblizszyTermin();
+    if (x) {
+      const d = dataTerminu(x);
+      return '<div class="oczekiwanie">' + logoPuls('ocz-puls') +
+        '<div class="ocz-tekst"><p class="ocz-nad">Najbliższy turniej</p><h2 class="ocz-termin">' + esc(x.tytul) + '</h2>' +
+        '<p class="ocz-data">' + esc(d.charAt(0).toUpperCase() + d.slice(1)) + '</p></div></div>';
+    }
     return '<div class="oczekiwanie">' +
       logoPuls('ocz-puls') +
       '<div class="ocz-tekst"><p class="ocz-nad">Stowarzyszenie Dart Dębica</p><h2>Czekam na turniej</h2></div></div>';
@@ -1108,11 +1172,56 @@
     return Array.from(out.values());
   }
 
+  /** Następne mecze: w grupach wg kolejności z Nakka (rr_seq), w drabince – pary już znane. Najpierw wolne tarcze. */
+  function nastepneMecze() {
+    const t = stan.turniej;
+    // dopóki nie wiemy, które mecze trwają, każda tarcza wyglądałaby na wolną
+    if (!t || stan.pierwszeSprawdzenie) return [];
+    const zywe = new Set(aktywne().map((w) => String(w.lista.tmid || '')));
+    const koniec = new Set(wszystkieMecze().filter((m) => Number(m.endMatch) === 1 || m.endMatch === true).map((m) => String(m.tmid || '')));
+    const ma = (zbior, pocz, a, b) => zbior.has(pocz + a + '_' + b) || zbior.has(pocz + b + '_' + a);
+    const imie = (id) => stan.imiona[id] || '';
+    const out = [];
+    tablica(t.rr_seq).forEach((kolej, g) => {
+      const pocz = stan.tdid + '_rr_' + g + '_';
+      const pary = tablica(kolej).filter((p) => p && !pusty(p[0]) && !pusty(p[1]));
+      const gra = pary.some((p) => ma(zywe, pocz, p[0], p[1]));
+      const wpisany = (p) => { const w = wynikPary(t.rr_result, g, p[0], p[1]); return !!w && Math.max(w[0], w[1]) > 0; };
+      const nr = pary.findIndex((p) => !ma(zywe, pocz, p[0], p[1]) && !ma(koniec, pocz, p[0], p[1]) && !wpisany(p));
+      if (nr < 0) return;
+      const [a, b] = pary[nr];
+      // „(1)➜4  (2)➜3”: mecz 1 liczy zawodnik z 4. wiersza tabeli grupy
+      const memo = new RegExp('\\(' + (nr + 1) + '[^\\d➜→>]{0,4}[➜→>]+\\s*(\\d+)').exec(String(tablica(t.rr_memo)[g] || ''));
+      const liczy = memo ? imie(tablica(tablica(t.rr_table)[g])[Number(memo[1]) - 1]) : '';
+      if (imie(a) && imie(b)) out.push({ a: imie(a), b: imie(b), liczy, wolna: !gra, tarcza: tarczaGrupy(g), opis: '' });
+    });
+    const memo = t.t_memo || {};
+    tablica(t.t_table).map(tablica).forEach((runda, r) => {
+      if (runda.length < 2) return;
+      for (let k = 0; k + 1 < runda.length; k += 2) {
+        const a = runda[k], b = runda[k + 1], pocz = stan.tdid + '_t_' + r + '_';
+        if (pusty(a) || pusty(b) || ma(zywe, pocz, a, b) || ma(koniec, pocz, a, b) || wynikPary(t.t_result, r, a, b)) continue;
+        if (!imie(a) || !imie(b)) continue;
+        // od 2. rundy mecze idą na tarcze od 1 w górę (jak w panelu organizatora); w 1. rundzie numer podaje organizator
+        out.push({ a: imie(a), b: imie(b), liczy: String(memo['t-' + r + '-' + k] || ''), wolna: true, tarcza: r > 0 ? (k / 2) % 16 + 1 : null, opis: rundaPoPolsku('Top ' + runda.length) });
+      }
+    });
+    const t3 = tablica(tablica(t.t3_table)[0]);
+    if (!pusty(t3[0]) && !pusty(t3[1]) && !ma(zywe, stan.tdid + '_t3_0_', t3[0], t3[1]) && !ma(koniec, stan.tdid + '_t3_0_', t3[0], t3[1]) && !wynikPary(t.t3_result, 0, t3[0], t3[1]) && imie(t3[0]) && imie(t3[1])) {
+      out.push({ a: imie(t3[0]), b: imie(t3[1]), liczy: String(memo['t3-0-0'] || ''), wolna: true, tarcza: null, opis: 'Mecz o 3. miejsce' });
+    }
+    return out.sort((x, y) => (y.wolna ? 1 : 0) - (x.wolna ? 1 : 0) || (x.tarcza || 99) - (y.tarcza || 99));
+  }
+
   /** Pasek na dole: najpierw trwające mecze, a gdy jest ich mało – dopełniony wynikami ostatnio zakończonych. */
   const PASEK_MIN = 14; // tyle pozycji na pasku staramy się mieć
   function trescTasmy() {
     const zywe = aktywne();
-    const live = zywe.map((w) => {
+    const nast = druzynowy() ? [] : nastepneMecze().map((x) =>
+      '<span class="t-mecz t-nast' + (x.wolna ? ' t-wolna' : '') + '" data-para="' + esc(x.a + '|' + x.b) + '"><small class="t-faza">' + esc([x.opis, x.tarcza ? 'Tarcza ' + x.tarcza : ''].filter(Boolean).join(' · ')) + '</small>' +
+      '<span>' + esc(x.a) + '</span><i>vs</i><span>' + esc(x.b) + '</span>' + (x.liczy ? '<small class="t-liczy">liczy ' + esc(x.liczy) + '</small>' : '') + '</span>');
+    // gdy wszystkie trwające mecze są na ekranie, a na pasku czekają następne – wyników na żywo nie powtarzamy
+    const live = (nast.length && zywe.length <= NA_STRONIE ? [] : zywe).map((w) => {
       const st = (w.szczegoly && w.szczegoly.statsData) || w.lista.statsData || [];
       const a = st[0] || {}, b = st[1] || {};
       const sety = naSety(w, st);
@@ -1127,7 +1236,7 @@
       .filter((m) => Number(m.endMatch) === 1 || m.endMatch === true)
       .sort((x, y) => (Number(y.startTime) || 0) - (Number(x.startTime) || 0))
       .filter((m) => { const k = m.tmid || m.mid; if (widziane.has(k)) return false; widziane.add(k); return true; })
-      .slice(0, Math.max(6, PASEK_MIN - live.length))
+      .slice(0, Math.max(6, PASEK_MIN - live.length - nast.length))
       .map((m) => {
         const st = m.statsData || [];
         const a = st[0] || {}, b = st[1] || {};
@@ -1140,22 +1249,23 @@
           '<span class="' + (wygrA ? 't-wygr' : 't-przegr') + '">' + esc(a.name || '') + '</span> ' +
           (sety ? '<b class="t-sety">' + sa + ':' + sb + '</b><small>sety</small>' : '<b>' + la + ':' + lb + '</b>') + ' <span class="' + (wygrB ? 't-wygr' : 't-przegr') + '">' + esc(b.name || '') + '</span></span>';
       });
-    if (!live.length && !koniec.length) return '';
-    return (live.length ? '<span class="t-etykieta t-live"><i></i>Na żywo</span>' + live.join('') : '') +
+    if (!live.length && !koniec.length && !nast.length) return '';
+    return (nast.length ? '<span class="t-etykieta t-zachwile">Za chwilę</span>' + nast.join('') : '') + (live.length ? '<span class="t-etykieta t-live"><i></i>Na żywo</span>' + live.join('') : '') +
       (koniec.length ? '<span class="t-etykieta">Zakończone</span>' + koniec.join('') : '');
   }
   function rysujTasme(wymus) {
     const t = $('#tasma');
     const tr = tryb();
     let napis = null;
-    if (tr === 'czekam') napis = 'Stowarzyszenie Dart Dębica zaprasza na turnieje i ligę · Śledź nas na facebook.com/dartdebica 🎯';
+    const nt = tr === 'czekam' ? najblizszyTermin() : null;
+    if (tr === 'czekam') napis = (nt ? 'Najbliższy turniej: ' + nt.tytul + ', ' + dataTerminu(nt) + ' · ' : '') + 'Stowarzyszenie Dart Dębica zaprasza na turnieje i ligę · Śledź nas na facebook.com/dartdebica 🎯';
     else if (tr === 'koniec') napis = stan.napis || 'Dziękujemy za udział i kibicowanie! Do zobaczenia przy tarczy 🎯';
     else if (tr === 'zapowiedz') {
       const n = ((stan.turniej && stan.turniej.entry_list) || []).filter((e) => e && e.name).length;
       const data = dataTurnieju();
       napis = 'Zapisy trwają · Na liście: ' + n + (data ? ' · Start: ' + data.charAt(0).toLowerCase() + data.slice(1) : '') + ' · Powodzenia wszystkim zawodnikom! 🎯';
     }
-    const etykieta = { czekam: 'Info', zapowiedz: 'Zapisy', koniec: 'Dziękujemy' }[tr] || 'Wyniki';
+    const etykieta = { czekam: 'Info', zapowiedz: 'Zapisy', koniec: 'Dziękujemy' }[tr] || 'Mecze';
     const et = document.querySelector('.pasek-etykieta');
     if (et && et.textContent !== etykieta) et.textContent = etykieta;
     const tresc = napis === null ? trescTasmy() : '';
@@ -1173,7 +1283,13 @@
     t.dataset.napis = '';
     if (!tresc) { t.innerHTML = '<span class="t-mecz"><small>Brak trwających meczów</small></span>'; t.classList.add('stoi'); return; }
     // przy działającej animacji treść podmieniamy dopiero na końcu przejazdu (bez szarpnięcia)
-    if (!wymus && !t.classList.contains('stoi') && t.dataset.ok === '1') { t.dataset.czeka = '1'; return; }
+    if (!wymus && !t.classList.contains('stoi') && t.dataset.ok === '1') {
+      t.dataset.czeka = '1';
+      // mecze, które w międzyczasie ruszyły, przygasają od razu (nowa treść dopiero po pełnym przejeździe)
+      const czekaja = new Set(nastepneMecze().map((x) => x.a + '|' + x.b));
+      t.querySelectorAll('.t-nast').forEach((el) => el.classList.toggle('t-juz', !czekaja.has(el.dataset.para)));
+      return;
+    }
     t.classList.remove('stoi');
     t.innerHTML = tresc + tresc; // dwie kopie = płynna pętla
     t.dataset.ok = '1';
@@ -1360,6 +1476,8 @@
       rysujMecze();
       rysujTasme();
     }, 15000);
+    wczytajTerminy();
+    setInterval(wczytajTerminy, 10 * 60 * 1000);
     polaczSygnaly();
     setInterval(wczytajTurniej, ODSWIEZ_TURNIEJ_MS);
     // co sekundę zdejmujemy wygasłe podświetlenia kart

@@ -44,7 +44,7 @@ h1 { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 2
 
 /* ---------- środek ---------- */
 .srodek { display: grid; grid-template-columns: 1fr 25rem; gap: 1.25rem; padding: 1.25rem 1.5rem 1.25rem 2rem; min-height: 0; }
-.mecze { display: grid; gap: 1rem; min-height: 0; grid-template-columns: repeat(var(--k, 3), minmax(0, 1fr)); grid-template-rows: repeat(var(--w, 2), minmax(0, 1fr)); }
+.mecze { display: grid; gap: 1rem; min-height: 0; grid-template-columns: repeat(calc(var(--k, 3) * 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--w, 2), minmax(0, 1fr)); }
 .mecze.zmiana { animation: zmiana 0.6s ease-out; }
 @keyframes zmiana { from { opacity: 0; transform: translateX(2rem); } to { opacity: 1; transform: none; } }
 
@@ -322,3 +322,17 @@ body.koniec .partner { height: 18rem; }
 .pt-tlo.jasne img { mix-blend-mode: multiply; }
 .pt-tlo.ciemne img { mix-blend-mode: screen; }
 .partner.jeden .pt-tlo img { animation: puls-logo 3s ease-in-out infinite; }
+
+/* ---------- niepełny ostatni rząd na środku: karta zajmuje dwie wąskie kolumny ---------- */
+.mecze > .karta { grid-column: span 2; }
+.mecze > :not(.karta) { grid-column: 1 / -1; }
+/* ---------- pasek: następne mecze ---------- */
+.t-etykieta.t-zachwile { color: var(--zloto); }
+.t-nast > span { font-weight: 700; }
+.t-nast > i { font-style: normal; font-size: 1.15rem; color: var(--szary); }
+.t-nast.t-wolna .t-faza { background: var(--zloto); color: var(--tlo); padding: .1rem .6rem; border-radius: .35rem; }
+.t-mecz .t-liczy { text-transform: none; letter-spacing: 0; font-size: 1.25rem; color: var(--szary); }
+/* ---------- oczekiwanie: najbliższy turniej ---------- */
+.ocz-tekst h2.ocz-termin { font-size: 6rem; }
+.ocz-data { font-size: 2.6rem; font-weight: 600; color: var(--zloto); }
+.t-nast.t-juz { opacity: .28; }

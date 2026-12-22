@@ -1,8 +1,9 @@
 # TV Dart (tvdart.vercel.app)
 
-Ekran pod telewizor: mecze na żywo z jednego turnieju w Nakka (n01darts) z wyróżnieniem 180, 171, high finishy 100+ i legów do 18 lotek.
+Ekran pod telewizor: mecze na żywo z jednego turnieju w Nakka (n01darts) z wyróżnieniem 180, 171, high finishy 100+ i legów do 18 lotka.
 
-- `/` – ekran TV (1920×1080, skaluje się do każdego ekranu). Gdy mecze się nie mieszczą, strony zmieniają się co 15 s. Na dole przewija się pasek z wynikami wszystkich meczów.
+- `/` – ekran TV (1920×1080, skaluje się do każdego ekranu). Gdy mecze się nie mieszczą, strony zmieniają się co 15 s. Karty stoją wg numeru tarczy. Na dole przewija się pasek: „Za chwilę” (następne mecze i kto liczy, wolne tarcze najpierw) i wyniki.
+- Po turnieju godzinę widać podium, potem najbliższy turniej z terminarza LSDD (`/api/terminy`).
 - `/admin` – panel: wklejasz link do turnieju z Nakka, ekran przełącza się w ok. 20 s (bez przebudowy strony).
 - Turniej drużynowy (w Nakka `team_games` = 1): na karcie nazwa drużyny i pod nią grający zawodnik (z `match/live`), wyróżnienia przypisane do zawodników. Singiel działa jak dotąd.
 - Do testów: `/?t=t_XXXX_1234` pokazuje dany turniej bez zmiany ustawień; dopisz `&test=1`, żeby pokazać też mecze sprzed daty turnieju w Nakka (np. test kilka dni przed turniejem).
