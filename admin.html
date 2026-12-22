@@ -5,10 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panel admina · TV Dart</title>
   <meta name="robots" content="noindex">
-  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
-  <link rel="icon" href="img/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2">
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.ico?v=3" sizes="48x48">
+  <link rel="icon" href="img/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=3">
   <style>
     :root { --tlo: #07121a; --karta: #0c1d29; --linia: #1f3d4e; --turkus: #2ad1c9; --zloto: #f2b134; --tekst: #e6eef2; --szary: #8aa1ad; --czerw: #ff6b6b; }
     * { box-sizing: border-box; }
@@ -94,11 +93,20 @@
       .karta { padding: 22px; }
     }
   </style>
+  <link rel="stylesheet" href="tarcza.css">
+  <style>
+    body { font: 16px/1.5 Inter, system-ui, sans-serif; }
+    .karta { background: var(--karta); padding: 18px; }
+    .karta, button, .link, input[type=text], input[type=password], input[type=url], select, input[type=file], .stan-gh, .podglad, .pt-rozwin, #nowe-logo summary, .podglad-tv { border-radius: 4px; }
+    h1 { font-size: 36px; } h2 { letter-spacing: 0; text-transform: none; font-size: 24px; }
+    .glowny { background: #d4202a; color: #fff; } .link { border-color: var(--linia); } .pt-glowa input[type=checkbox] { accent-color: #d4202a; }
+    .stan-gh.ok { border-color: #0b6847; color: #4fd6a0; } .komunikat.ok { color: #4fd6a0; }
+  </style>
 </head>
 <body>
   <div class="wnetrze">
     <header>
-      <img src="img/tvdart-znak.png" alt="TV Dart">
+      <img src="img/tvdart-znak-tarcza.png" alt="TV Dart">
       <div>
         <h1>Panel admina</h1>
       </div>

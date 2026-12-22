@@ -14,3 +14,6 @@ Ekran pod telewizor: mecze na żywo z jednego turnieju w Nakka (n01darts) z wyr�
 - `GITHUB_REPO` – np. `erowery/DartDebicaTV`
 
 Zapis turnieju zmienia tylko `ustawienia.json`; `vercel.json` (ignoreCommand) pomija wtedy przebudowę.
+
+## Wygląd „Tarcza” (grudzień 2026)
+Kolory i czcionki są w `tarcza.css` (ładowany po `tv.css`), logo w plikach `img/*-tarcza.png`. Pełny kolor połowy karty = rzuca. Powrót do granatu i turkusu: cofnąć commit z tą zmianą (stan sprzed: 66892e6).

@@ -955,7 +955,7 @@
   /** Tarcza do darta w SVG (tło animacji): 20 pól, podwójne i potrójne, bull. */
   /** Logo TV Dart z pulsowaniem (ekran oczekiwania i zapowiedź turnieju). */
   function logoPuls(klasa) {
-    return '<div class="logo-puls ' + klasa + '"><img src="img/tvdart-logo.png" alt="TV Dart – tvdart.vercel.app"></div>';
+    return '<div class="logo-puls ' + klasa + '"><img src="img/tvdart-logo-tarcza.png" alt="TV Dart – tvdart.vercel.app"></div>';
   }
 
   /** Najbliższy turniej z terminarza klubu (bez tego, który właśnie się skończył). */

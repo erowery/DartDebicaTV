@@ -1,0 +1,75 @@
+/* Wygląd „Tarcza” (grudzień 2026): czerń, kość, czerwień i zieleń. Ładowany po tv.css (układ i animacje są tam).
+   Powrót do granatu i turkusu: usuń odnośnik do tarcza.css w index.html i admin.html, przywróć odnośnik do czcionek Google i logo bez „-tarcza”.
+   Czcionki mają te same nazwy co w tv.css, ale inne pliki: Big Shoulders Display zamiast Barlow Condensed, Instrument Sans zamiast Inter. */
+@font-face{font-family:'Barlow Condensed';font-weight:500 700;font-display:swap;src:url(fonty/big-shoulders-display-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:'Barlow Condensed';font-weight:500 700;font-display:swap;src:url(fonty/big-shoulders-display-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(fonty/big-shoulders-display-latin-900-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(fonty/big-shoulders-display-latin-ext-900-normal.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF}
+@font-face{font-family:'Inter';font-weight:400 500;font-display:swap;src:url(fonty/instrument-sans-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:'Inter';font-weight:400 500;font-display:swap;src:url(fonty/instrument-sans-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF}
+@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(fonty/instrument-sans-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(fonty/instrument-sans-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF}
+@font-face{font-family:'Inter';font-weight:700;font-display:swap;src:url(fonty/instrument-sans-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:'Inter';font-weight:700;font-display:swap;src:url(fonty/instrument-sans-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20CF}
+:root{--tlo:#14110e;--karta:#1f1a15;--karta2:#2c251d;--linia:#3a3128;--turkus:#efe4ce;--turkus-c:#d4202a;--zloto:#efe4ce;--tekst:#f6eedc;--szary:#c9bca3;--czerw:#ff8a8e;--g1:#b3151f;--g2:#0b6847}
+body{background:var(--tlo)}
+.gora{border:0;box-shadow:none;background:none}
+.logo{box-shadow:none}
+.nadtytul{letter-spacing:.02em;text-transform:none;font-family:Inter,sans-serif;font-weight:600;font-size:1.4rem;color:var(--szary)}
+h1{font-size:3.4rem}.zegar{font-weight:800;font-size:4rem}
+.strony{letter-spacing:0;text-transform:none}.strony i.ta{background:var(--turkus-c)}
+/* karta meczu: pełny kolor połowy = rzuca (pierwszy czerwony, drugi zielony, jak w liczniku) */
+.karta{border:0;border-radius:.35rem;background:var(--karta);box-shadow:none;padding:0;gap:0;grid-template-rows:auto 1fr 1fr}
+.karta.akcja{box-shadow:0 0 0 .3rem var(--turkus)}
+.k-gora{margin:0;padding:calc(.35rem*var(--s)) calc(1rem*var(--s));background:var(--karta2);border:0;border-radius:0;letter-spacing:.02em;font-size:calc(1.2rem*var(--s))}
+.k-gora .k-faza{color:var(--tekst)}.k-gora>span:last-child{color:var(--szary)}
+.k-gracz{border-radius:0;padding:0 calc(.9rem*var(--s)) 0 calc(1.1rem*var(--s));transition:background .3s}
+.k-gracz+.k-gracz{border-top:2px solid var(--tlo)}
+.k-gracz::before,.k-gracz.rzuca::before{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(.4rem*var(--s));border-radius:0;background:var(--turkus-c);box-shadow:none}
+.k-gracz+.k-gracz::before,.k-gracz+.k-gracz.rzuca::before{background:#12875f}
+.k-gracz.rzuca{background:var(--g1)}.k-gracz+.k-gracz.rzuca{background:var(--g2)}
+.k-nazwa{font-weight:800;font-size:calc(2.35rem*var(--s))}.k-zaw{color:var(--szary)}.rzuca .k-zaw,.rzuca .k-pod,.rzuca .k-nazwa{color:#fff}
+.k-pod{color:var(--szary);font-size:calc(1.2rem*var(--s))}
+.k-zostalo{font-weight:800;font-size:calc(3.7rem*var(--s));line-height:.95;min-width:calc(4.6rem*var(--s))}.k-gracz.rzuca .k-zostalo{color:#fff}
+.k-legi,.k-box{border-radius:.25rem;border:0;background:#0000004d;color:var(--szary)}
+.k-legi{font-weight:800;font-size:calc(3.1rem*var(--s));min-width:calc(3rem*var(--s))}
+.k-gracz.prowadzi .k-legi,.k-box.prow,.k-box.k-set.prow{background:var(--turkus);color:var(--tlo);border:0}.k-box.prow small{color:#5b5143}
+.k-box small{letter-spacing:0}.k-box.k-set{border:0;color:var(--tekst)}.k-box.k-set.prow{color:var(--tlo)}
+.chip{border-radius:.2rem;font-weight:800;letter-spacing:0}
+.chip.c180,.chip.c171{background:var(--turkus);color:var(--tlo)}.chip.chf,.chip.cbl{border:1px solid #efe4ce99;color:inherit}
+/* wyróżnienia na jasnym polu, jak tabela w aplikacji */
+.boczny,.zp-prawa{border:0;border-radius:.35rem;background:#efe4ce;color:#14110e;--linia:#c9ba9c;--turkus:#14110e;--zloto:#b3151f;--szary:#5b5143;--tekst:#14110e}
+.boczny h2{letter-spacing:0;color:#14110e;font-size:1.9rem;text-transform:none}
+.w-sekcja h3,.zp-prawa h3,.pt-rola,.boczny .pt-rola{letter-spacing:0;text-transform:none}.w-sekcja h3{color:#b3151f;font-size:1.65rem}
+.w-wiersz b{font-size:1.75rem}@keyframes blysk{0%,70%{background:rgba(212,32,42,.22)}100%{background:transparent}}
+.w-brak{opacity:1}
+.pt-tlo{border-radius:.25rem}.pt-tlo.jasne,.pt-tlo.ciemne{box-shadow:none}.pt-tlo.jasne{background:#fff}
+/* dolny pasek */
+.pasek{border:0;background:var(--karta)}.pasek-etykieta{background:var(--turkus-c);color:#fff;letter-spacing:.02em}
+.t-etykieta{letter-spacing:.02em}.t-mecz b{font-size:2.05rem}.t-mecz .t-faza{letter-spacing:.02em;font-size:1.3rem;color:var(--szary)}
+.t-nast.t-wolna .t-faza{color:var(--tlo);border-radius:.2rem}.t-etykieta.t-live i,.kropka{background:#e5303a}
+.postep{background:var(--turkus-c)}
+.pelny{border-color:var(--szary);border-radius:.25rem;background:var(--karta);color:var(--tekst)}
+/* okienka 180, 171, high finish, szybki leg */
+.ws-scena{--akc:239,228,206}.ws-scena.typ-180{--akc:229,48,58}
+.wyskok,.ws-scena .wyskok{border-radius:.4rem;border:0;background:var(--g1);box-shadow:0 1.5rem 4rem #000000b3}
+.ws-scena:not(.typ-180) .wyskok{background:#efe4ce;color:#14110e}
+.ws-scena .wyskok .duzy{color:#fff;font-size:9.5rem}.ws-scena:not(.typ-180) .wyskok .duzy{color:#b3151f}
+.wyskok .rodzaj{letter-spacing:.02em;text-transform:none;font-size:2rem;color:inherit}.wyskok .vs{color:inherit;opacity:.85}
+/* po turnieju */
+body.koniec .kropka{background:var(--turkus)}body.koniec .nadtytul,body.tryb-zapowiedz .nadtytul{color:var(--szary)}
+.pd,.final{border:0;border-radius:.35rem;background:var(--karta)}
+.pd-m{border-radius:.25rem}
+.pd-1{border:0;box-shadow:none;background:var(--g1)}.pd-1 .pd-m{background:#efe4ce;color:#14110e;border:0}.pd-1 .pd-n{color:#fff;font-size:7.4rem}.pd-o{letter-spacing:0;text-transform:none;color:#fff;font-size:2rem}
+.pd-n{font-weight:800}.pd-2 .pd-m,.pd-3 .pd-m{border:0;background:var(--karta2);color:var(--tekst)}.pd-rzad .pd-n{font-size:2.8rem}
+.final-tytul{letter-spacing:0;text-transform:none;font-size:1.9rem}.final-mecz .fw{font-size:5.2rem}.final-mecz .fg b{font-weight:800;font-size:3rem}
+body.koniec .w-sekcja h3{font-size:2rem}
+/* oczekiwanie i zapowiedź */
+.logo-puls::before{display:none}
+.ocz-nad,.zp-nad{letter-spacing:.01em;text-transform:none;font-size:2.2rem;color:var(--szary)}
+.ocz-tekst h2.ocz-termin,.ocz-tekst h2{font-size:8rem;line-height:.9}.ocz-data{color:var(--tekst)}
+.zp-lewa{border:0;border-radius:.35rem;background:var(--karta)}.zp-lewa h2{font-size:6.8rem;line-height:.9}.zp-odliczanie{letter-spacing:0}
+.zp-licznik b{font-size:11rem;text-shadow:none;color:#fff}
+.zp-nazwiska span{border-color:#d6c8aa}.zp-grupa,.zp-para{border:0;border-radius:.25rem;background:#e2d5bb}.zp-grupa b,.zp-para em{letter-spacing:0;text-transform:none}.zp-prawa h3 small{letter-spacing:0}
+.zp-puls{width:20rem}
+.w-wiersz{line-height:1.42}.w-sekcja h3{padding-bottom:.1rem;margin-bottom:.15rem}.w-lista{mask-image:linear-gradient(180deg,transparent,#000 4%,#000 92%,transparent)}
