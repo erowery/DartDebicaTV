@@ -627,15 +627,16 @@
     return s && Number(s.allDarts) > 0 ? ((Number(s.allScore) / Number(s.allDarts)) * 3).toFixed(2) : null;
   }
 
-  /** Ile kart na stronie i w jakim układzie (kolumny × wiersze) */
+  /** Ile kart na stronie i w jakim układzie (kolumny × wiersze). s = skala karty; drobne napisy mają własne wielkości w rem,
+      żeby przy wielu meczach dało się je przeczytać z końca sali: p = średnia i rzut, g = nagłówek, z = znaczki, h = najwyższa wysokość średniej ze znaczkami */
   function uklad(n) {
-    if (n <= 1) return { k: 1, w: 1, s: 1.9 };
-    if (n <= 2) return { k: 2, w: 1, s: 1.55 };
-    if (n <= 4) return { k: 2, w: 2, s: 1.4 };
-    if (n <= 6) return { k: 3, w: 2, s: 1.15 };
-    if (n <= 9) return { k: 3, w: 3, s: 1.0 };
-    if (n <= 12) return { k: 4, w: 3, s: 0.86 };
-    return { k: 4, w: 4, s: 0.72 }; // do 16 meczów na jednym ekranie
+    if (n <= 1) return { k: 1, w: 1, s: 1.9, p: 2.28, g: 2.28, z: 2, h: 6.5 };
+    if (n <= 2) return { k: 2, w: 1, s: 1.55, p: 1.86, g: 1.86, z: 1.63, h: 6.3 };
+    if (n <= 4) return { k: 2, w: 2, s: 1.4, p: 1.8, g: 1.68, z: 1.5, h: 6.3 };
+    if (n <= 6) return { k: 3, w: 2, s: 1.15, p: 1.7, g: 1.4, z: 1.4, h: 6 };
+    if (n <= 9) return { k: 3, w: 3, s: 1.0, p: 1.55, g: 1.25, z: 1.2, h: 5.2 };
+    if (n <= 12) return { k: 4, w: 3, s: 0.86, p: 1.4, g: 1.15, z: 1.15, h: 4.9, wasko: true };
+    return { k: 4, w: 4, s: 0.72, p: 1.2, g: 1, z: 1, h: 3, wasko: true }; // do 16 meczów na jednym ekranie
   }
   const NA_STRONIE = 16;
 
@@ -727,7 +728,7 @@
     return czesci.map((n) => '<span class="k-nazwa' + (czesci.length === 2 ? ' k-debel' : '') + '">' + esc(n) + '</span>').join('');
   }
 
-  function kartaHtml(w) {
+  function kartaHtml(w, wasko) {
     const m = w.lista;
     const d = w.szczegoly || m;
     const st = (d.statsData && d.statsData.length >= 2 ? d.statsData : m.statsData) || [];
@@ -744,7 +745,7 @@
       const moje = p === 0 ? legiA : legiB, jego = p === 0 ? legiB : legiA;
       const mojeS = p === 0 ? setyA : setyB, jegoS = p === 0 ? setyB : setyA;
       const sr = (w.szczegoly && sredniaZLegow(w.szczegoly, p)) || srednia(s);
-      const pod = [sr ? 'śr. ' + sr : '', g && g.ostatnio !== null ? 'ostatnio ' + g.ostatnio : ''].filter(Boolean).join(' · ');
+      const pod = [sr ? 'śr. ' + sr : '', g && g.ostatnio !== null ? (wasko ? 'rzut ' : 'ostatnio ') + g.ostatnio : ''].filter(Boolean).join(' · ');
       const wynik = sety
         ? '<span class="k-box k-set' + (mojeS > jegoS ? ' prow' : '') + '"><small>' + (druz ? 'Mecze' : 'Sety') + '</small>' + mojeS + '</span>' +
           '<span class="k-box' + (moje > jego ? ' prow' : '') + '"><small>Legi</small>' + moje + '</span>'
@@ -928,8 +929,9 @@
     const u = uklad(naJednej);
     el.style.setProperty('--k', u.k);
     el.style.setProperty('--w', u.w);
-    el.style.setProperty('--s', u.s);
-    el.innerHTML = naStronie.map(kartaHtml).join('');
+    el.dataset.gesto = naJednej > 12 ? 'bardzo' : naJednej > 6 ? 'tak' : '';
+    ['s', 'p', 'g', 'z', 'h'].forEach((x) => el.style.setProperty('--' + x, u[x]));
+    el.innerHTML = naStronie.map((w) => kartaHtml(w, u.wasko)).join('');
     // siatka ma dwa razy więcej wąskich kolumn (karta zajmuje dwie), więc niepełny ostatni rząd stoi na środku
     const reszta = naStronie.length % u.k;
     if (reszta) el.children[naStronie.length - reszta].style.gridColumn = (u.k - reszta + 1) + ' / span 2';
@@ -941,12 +943,27 @@
     } else sEl.hidden = true;
   }
 
-  /** Nazwisko się nie mieści – skracamy imię do inicjału („S. Parkitny”). */
+  /** Zmniejsza napis, żeby zmieścił się w swoim polu, ale najwyżej do podanej części wielkości. false = i tak się nie mieści. */
+  function dopasuj(n, najmniej) {
+    n.style.removeProperty('--n');
+    n.style.textOverflow = 'clip'; // z wielokropkiem przeglądarka mierzy już ucięty napis
+    const r = document.createRange();
+    r.selectNodeContents(n);
+    const jest = r.getBoundingClientRect().width, pole = n.getBoundingClientRect().width;
+    n.style.textOverflow = '';
+    if (!jest || !pole || jest <= pole) return true;
+    const ile = (pole / jest) * 0.99;
+    if (ile < najmniej) return false;
+    n.style.setProperty('--n', ile.toFixed(3));
+    return true;
+  }
+  /** Nazwisko się nie mieści – najpierw nieco mniejsze litery, potem imię skrócone do inicjału („S. Parkitny”). */
   function skrocNazwiska(el) {
     el.querySelectorAll('.k-nazwa').forEach((n) => {
-      if (n.scrollWidth <= n.clientWidth + 1) return;
+      if (dopasuj(n, 0.9)) return;
       n.title = n.textContent;
       n.textContent = krotkaNazwa(n.textContent);
+      if (!dopasuj(n, 0.6)) n.style.setProperty('--n', 0.6);
     });
   }
 

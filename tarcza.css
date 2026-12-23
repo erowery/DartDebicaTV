@@ -28,7 +28,7 @@ h1{font-size:3.4rem}.zegar{font-weight:800;font-size:4rem}
 .k-gracz::before,.k-gracz.rzuca::before{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(.4rem*var(--s));border-radius:0;background:var(--turkus-c);box-shadow:none}
 .k-gracz+.k-gracz::before,.k-gracz+.k-gracz.rzuca::before{background:#12875f}
 .k-gracz.rzuca{background:var(--g1)}.k-gracz+.k-gracz.rzuca{background:var(--g2)}
-.k-nazwa{font-weight:800;font-size:calc(2.35rem*var(--s))}.k-zaw{color:var(--szary)}.rzuca .k-zaw,.rzuca .k-pod,.rzuca .k-nazwa{color:#fff}
+.k-nazwa{font-weight:800;font-size:calc(2.35rem*var(--s)*var(--n,1))}.k-zaw{color:var(--szary)}.rzuca .k-zaw,.rzuca .k-pod,.rzuca .k-nazwa{color:#fff}
 .k-pod{color:var(--szary);font-size:calc(1.2rem*var(--s))}
 .k-zostalo{font-weight:800;font-size:calc(3.7rem*var(--s));line-height:.95;min-width:calc(4.6rem*var(--s))}.k-gracz.rzuca .k-zostalo{color:#fff}
 .k-legi,.k-box{border-radius:.25rem;border:0;background:#0000004d;color:var(--szary)}
@@ -73,3 +73,17 @@ body.koniec .w-sekcja h3{font-size:2rem}
 .zp-nazwiska span{border-color:#d6c8aa}.zp-grupa,.zp-para{border:0;border-radius:.25rem;background:#e2d5bb}.zp-grupa b,.zp-para em{letter-spacing:0;text-transform:none}.zp-prawa h3 small{letter-spacing:0}
 .zp-puls{width:20rem}
 .w-wiersz{line-height:1.42}.w-sekcja h3{padding-bottom:.1rem;margin-bottom:.15rem}.w-lista{mask-image:linear-gradient(180deg,transparent,#000 4%,#000 92%,transparent)}
+/* drobne napisy na kartach: wielkości podaje uklad() w tv.js, bo przy wielu meczach sama skala kart dawała 13–16 px */
+.k-gora{font-size:calc(var(--g,1.2)*1rem)}
+.k-pod{font-size:calc(var(--p,1.2)*1rem);max-height:calc(var(--h,4)*1rem)}
+.chip{font-size:calc(var(--z,1.05)*1rem)}
+.k-gracz{overflow:hidden}
+/* mecz na sety ma dodatkowe pole, więc mniej miejsca na średnią */
+.karta.setowa .k-pod{font-size:calc(var(--p,1.2)*.8rem)}
+/* deble przy wielu meczach: dwa nazwiska, średnia i znaczki muszą zmieścić się w niskim polu */
+.mecze[data-gesto=tak] .k-debel,.mecze[data-gesto=bardzo] .k-debel{font-size:calc(1.98rem*var(--s)*var(--n,1))}
+.mecze[data-gesto=tak] .k-debel~.k-pod{font-size:1.3rem;row-gap:0}
+.mecze[data-gesto=tak] .k-debel~.k-pod .chip{font-size:1.05rem;line-height:1.3}
+.k-debel{padding-top:.14em;margin-top:-.14em} /* kropka nad Ż i kreska nad Ś nie są ucinane */
+.mecze[data-gesto=bardzo] .k-debel~.k-pod{font-size:1.05rem;max-height:2.5rem;row-gap:0}
+.mecze[data-gesto=bardzo] .k-debel~.k-pod .chip{font-size:.85rem;line-height:1.25}
